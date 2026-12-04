@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "cuentas",
+    "paginas",
 ]
 
 MIDDLEWARE = [
@@ -94,6 +95,11 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Cuentas de usuario
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "inicio"
+LOGOUT_REDIRECT_URL = "inicio"
 
 # Usuario personalizado
 AUTH_USER_MODEL = "cuentas.UsuarioPersonalizado"

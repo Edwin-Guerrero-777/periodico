@@ -1,0 +1,14 @@
+<!-- templates/registration/registro.html -->
+{% extends "base.html" %}
+
+{% block titulo %}Registrarse{% endblock titulo %}
+
+{% block contenido %}
+  <h1>Crear una cuenta</h1>
+  <form action="" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">Crear cuenta</button>
+  </form>
+  <p>¿Ya tienes cuenta? <a href="{% url 'login' %}">Inicia sesión</a></p>
+{% endblock contenido %}
