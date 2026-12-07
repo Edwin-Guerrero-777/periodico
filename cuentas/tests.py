@@ -108,3 +108,20 @@ class PruebasSesion(TestCase):
     def test_logout_por_get_no_permitido(self):
         self.client.force_login(self.usuario)
         self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
+
+
+class PruebasFormulariosCrispy(TestCase):
+    def test_registro_con_bootstrap(self):
+        respuesta = self.client.get(reverse("registro"))
+        self.assertContains(respuesta, "bootstrap.min.css")
+        self.assertContains(respuesta, "form-control")
+        self.assertContains(respuesta, 'name="edad"')
+
+    def test_login_con_bootstrap(self):
+        respuesta = self.client.get(reverse("login"))
+        self.assertContains(respuesta, "bootstrap.min.css")
+        self.assertContains(respuesta, "form-control")
+
+    def test_errores_del_registro_se_muestran(self):
+        respuesta = self.client.post(reverse("registro"), {"username": ""})
+        self.assertContains(respuesta, "is-invalid")
