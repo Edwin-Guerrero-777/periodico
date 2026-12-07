@@ -1,4 +1,8 @@
+import re
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 
@@ -125,3 +129,110 @@ class PruebasFormulariosCrispy(TestCase):
     def test_errores_del_registro_se_muestran(self):
         respuesta = self.client.post(reverse("registro"), {"username": ""})
         self.assertContains(respuesta, "is-invalid")
+
+
+class PruebasContrasena(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.usuario = get_user_model().objects.create_user(
+            username="ana", email="ana@ejemplo.mx", password="Clave-segura-2026"
+        )
+
+    def enlace_del_correo(self):
+        self.client.post(reverse("password_reset"), {"email": "ana@ejemplo.mx"})
+        self.assertEqual(len(mail.outbox), 1)
+        return re.search(r"https?://\S+/cuentas/reset/\S+/", mail.outbox[0].body).group(
+            0
+        )
+
+    def test_cambio_requiere_sesion(self):
+        respuesta = self.client.get(reverse("password_change"))
+        self.assertRedirects(
+            respuesta, f"{reverse('login')}?next={reverse('password_change')}"
+        )
+
+    def test_cambio_de_contrasena(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": "Clave-segura-2026",
+                "new_password1": "Otra-clave-2026",
+                "new_password2": "Otra-clave-2026",
+            },
+        )
+        self.assertRedirects(respuesta, reverse("password_change_done"))
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.check_password("Otra-clave-2026"))
+
+    def test_cambio_con_contrasena_actual_incorrecta(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.post(
+            reverse("password_change"),
+            {
+                "old_password": "no-es-esta",
+                "new_password1": "Otra-clave-2026",
+                "new_password2": "Otra-clave-2026",
+            },
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.check_password("Clave-segura-2026"))
+
+    def test_pagina_de_cambio_tiene_boton_cancelar(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("password_change"))
+        self.assertContains(respuesta, "Cancelar")
+        self.assertContains(respuesta, "btn btn-outline-secondary")
+
+    def test_menu_ofrece_cambiar_contrasena(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, reverse("password_change"))
+        self.assertContains(respuesta, "Cambiar contraseña")
+
+    def test_login_ofrece_recuperar_contrasena(self):
+        respuesta = self.client.get(reverse("login"))
+        self.assertContains(respuesta, reverse("password_reset"))
+
+    def test_reinicio_envia_correo(self):
+        respuesta = self.client.post(
+            reverse("password_reset"), {"email": "ana@ejemplo.mx"}
+        )
+        self.assertRedirects(respuesta, reverse("password_reset_done"))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["ana@ejemplo.mx"])
+        self.assertIn("/cuentas/reset/", mail.outbox[0].body)
+
+    def test_reinicio_correo_desconocido(self):
+        respuesta = self.client.post(
+            reverse("password_reset"), {"email": "nadie@ejemplo.mx"}
+        )
+        self.assertRedirects(respuesta, reverse("password_reset_done"))
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_enlace_del_correo_abre_el_formulario(self):
+        enlace = self.enlace_del_correo()
+        respuesta = self.client.get(enlace, follow=True)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Escribe tu nueva contraseña")
+
+    def test_reinicio_completo_con_el_enlace_del_correo(self):
+        enlace = self.enlace_del_correo()
+        formulario = self.client.get(enlace, follow=True)
+        respuesta = self.client.post(
+            formulario.request["PATH_INFO"],
+            {"new_password1": "Nueva-clave-2026", "new_password2": "Nueva-clave-2026"},
+        )
+        self.assertRedirects(respuesta, reverse("password_reset_complete"))
+        self.usuario.refresh_from_db()
+        self.assertTrue(self.usuario.check_password("Nueva-clave-2026"))
+        reutilizado = self.client.get(enlace, follow=True)
+        self.assertContains(reutilizado, "Enlace no válido")
+
+    def test_enlace_falso(self):
+        respuesta = self.client.get("/cuentas/reset/NQ/enlace-falso/")
+        self.assertContains(respuesta, "Enlace no válido")
+
+    def test_los_enlaces_caducan_en_una_hora(self):
+        self.assertEqual(settings.PASSWORD_RESET_TIMEOUT, 3600)

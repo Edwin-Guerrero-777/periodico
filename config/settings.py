@@ -102,6 +102,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap5"
 CRISPY_TEMPLATE_PACK = "bootstrap5"
 
+# Correo (por ahora, los correos se escriben en la consola)
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# Los enlaces de reinicio de contrasena caducan en una hora
+PASSWORD_RESET_TIMEOUT = 3600
+
 # Cuentas de usuario
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "inicio"
