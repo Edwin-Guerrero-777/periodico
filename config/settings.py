@@ -101,6 +101,22 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "inicio"
 LOGOUT_REDIRECT_URL = "inicio"
 
+# Registro de errores (los errores 500 aparecen en el journal de Gunicorn)
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "consola": {"class": "logging.StreamHandler"},
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["consola"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+    },
+}
+
 # Usuario personalizado
 AUTH_USER_MODEL = "cuentas.UsuarioPersonalizado"
 
