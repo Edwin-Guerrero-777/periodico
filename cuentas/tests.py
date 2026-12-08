@@ -236,3 +236,18 @@ class PruebasContrasena(TestCase):
 
     def test_los_enlaces_caducan_en_una_hora(self):
         self.assertEqual(settings.PASSWORD_RESET_TIMEOUT, 3600)
+
+    def test_correo_personalizado(self):
+        self.client.post(reverse("password_reset"), {"email": "ana@ejemplo.mx"})
+        correo = mail.outbox[0]
+        self.assertEqual(correo.subject, "Recupera tu contraseña del Periódico")
+        self.assertIn("Hola, ana:", correo.body)
+        self.assertEqual(correo.from_email, settings.DEFAULT_FROM_EMAIL)
+
+    def test_correo_indica_cuando_caduca_el_enlace(self):
+        self.client.post(reverse("password_reset"), {"email": "ana@ejemplo.mx"})
+        self.assertIn("caduca en una hora", mail.outbox[0].body)
+
+    def test_remitente_por_defecto(self):
+        self.assertIn("Periódico", settings.DEFAULT_FROM_EMAIL)
+        self.assertEqual(settings.EMAIL_TIMEOUT, 10)
