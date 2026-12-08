@@ -13,6 +13,7 @@
         </h2>
         <p class="card-subtitle mb-2 text-body-secondary small">
           Por {{ articulo.autor.username }} · {{ articulo.fecha|date:"j \d\e F \d\e Y"|lower }}
+          · {{ articulo.num_comentarios }} comentario{{ articulo.num_comentarios|pluralize }}
         </p>
         <p class="card-text">{{ articulo.cuerpo|truncatewords:30 }}</p>
       </div>

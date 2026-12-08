@@ -1,10 +1,12 @@
 from django.urls import path
 
 from .views import (
+    VistaComentar,
     VistaCrearArticulo,
     VistaDetalleArticulo,
     VistaEditarArticulo,
     VistaEliminarArticulo,
+    VistaEliminarComentario,
     VistaListaArticulos,
     VistaMisArticulos,
 )
@@ -17,5 +19,11 @@ urlpatterns = [
     path("<int:pk>/editar/", VistaEditarArticulo.as_view(), name="articulo_editar"),
     path(
         "<int:pk>/eliminar/", VistaEliminarArticulo.as_view(), name="articulo_eliminar"
+    ),
+    path("<int:pk>/comentar/", VistaComentar.as_view(), name="articulo_comentar"),
+    path(
+        "comentarios/<int:pk>/eliminar/",
+        VistaEliminarComentario.as_view(),
+        name="comentario_eliminar",
     ),
 ]
